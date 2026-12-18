@@ -105,16 +105,24 @@ const ro=new ResizeObserver(size);ro.observe(st);
 
 function newGame(){
  const bx=W/2,by=H-70;
- G={t:0,bx,by,pts:[{x:bx,y:by}],a:0,acc:0,h:0,cx:0,cy:0,leaves:[],fall:0,fallV:0,piv:0,dead:false,danger:0,
+ G={t:0,bx,by,k:460,pts:[{x:bx,y:by,h:0}],a:0,acc:0,h:0,cx:0,cy:0,leaves:[],fall:0,fallV:0,piv:0,dead:false,danger:0,
   gl:{st:'off',t:rnd(6,10),k:'car',x:0,y:0,vx:0},foe:{st:'off',t:rnd(8,12),k:'crow',x:-60,y:120,tx:0,ty:0,dz:0,say:0,flap:0}};
  spot.x=bx;spot.y=by-220;
 }
 const tip=()=>G.pts[G.pts.length-1];
+// 高さ(m)→画面のy座標。茎が伸びた位置に合わせるので、背景の目盛りが茎と一緒に流れる
+function yAt(ho,ts){
+ const P=G.pts,n=P.length,t=P[n-1];
+ if(ho>=t.h)return ts.y-(A(ho)-A(t.h))*(G.k||460);
+ let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi)>>1;if(P[m].h>=ho)hi=m;else lo=m+1}
+ if(lo===0)return P[0].y-G.cy;
+ const a=P[lo-1],b=P[lo];return a.y+(b.y-a.y)*(ho-a.h)/((b.h-a.h)||1)-G.cy;
+}
 
 function sunPos(tsy){
  const a=A(G.h),p=(G.t%40)/40,amp=1-cl((a-6)/5)*.7,f=cl((a-11.2)/.9);
  let x=W/2+(p-.5)*W*.84*amp,y=70-50*Math.sin(Math.PI*p);
- const ly=Math.max(60,tsy+(a-A(SUN))*K);
+ const ly=Math.max(60,tsy-(A(SUN)-a)*(G.k||460));
  return{x:x+(W/2-x)*f,y:y+(ly-y)*f,f};
 }
 // 光の強さは距離の2乗に反比例（近いと強く、遠いと弱い）
@@ -129,7 +137,7 @@ function lights(ts){
  return L;
 }
 
-const roadY=ts=>G.h<1?16+Math.min(H*.42,260)-20:Math.min(H-30,ts.y+A(G.h)*K-10);
+const roadY=ts=>G.h<1?16+Math.min(H*.42,260)-20:Math.min(H-30,yAt(0,ts)-10);
 function events(dt,ts){
  const h=G.h,c=LV[level],g=G.gl,r=G.foe;
  g.t-=dt;
@@ -176,13 +184,14 @@ function step(dt){
  const h=G.h,dlen=.015*lg*(h+.25)*(1+Math.log10(1+h))*dt;
  G.h+=dlen*Math.max(0,Math.cos(G.a));
  G.acc+=Math.min(dlen*1000,40*cl(lg/1.5,.4,1.4)*dt);
- while(G.acc>=SEG){G.acc-=SEG;const p=tip();G.pts.push({x:p.x+Math.sin(G.a)*SEG,y:p.y-Math.cos(G.a)*SEG});if(G.pts.length%9===0)G.leaves.push({i:G.pts.length-1,s:Math.random()<.5?1:-1})}
+ while(G.acc>=SEG){G.acc-=SEG;const p=tip();G.pts.push({x:p.x+Math.sin(G.a)*SEG,y:p.y-Math.cos(G.a)*SEG,h:G.h});if(G.pts.length%9===0)G.leaves.push({i:G.pts.length-1,s:Math.random()<.5?1:-1})}
  // 安定性：直近の茎の重心が支点からずれると倒れる
  const n=G.pts.length,ai=Math.max(0,n-150),ax=G.pts[ai].x;let sx=0;for(let i=ai;i<n;i++)sx+=G.pts[i].x;
  const com=sx/(n-ai)-ax;G.danger=Math.abs(G.a)>1.75?1:Math.abs(com)/TOL;
  if(G.danger>=1){G.dead=true;G.piv=ai;G.fall=Math.sign(com||G.a)*.02;G.fallV=.2}
  const goal=LV[level].goal;if(G.h>=goal){G.h=goal;over(true);return}
- const t2=tip();
+ const t2=tip(),m=Math.min(G.pts.length-1,60),p0=G.pts[G.pts.length-1-m],dA=A(t2.h)-A(p0.h);
+ if(dA>1e-4)G.k+=(cl((p0.y-t2.y)/dA,150,4000)-G.k)*.05;
  G.cy+=(Math.min(0,t2.y-H*.42)-G.cy)*Math.min(1,dt*3);
  const off=t2.x-G.cx-W/2;if(Math.abs(off)>W*.22)G.cx+=(off-Math.sign(off)*W*.22)*Math.min(1,dt*3);
 }
@@ -215,7 +224,7 @@ function sprite(k,x,y,s=1){
  cx.restore();
 }
 function outdoor(ts,sp){
- const a=A(G.h),Y=ho=>ts.y+(a-A(ho))*K,dark=a>5.3;
+ const a=A(G.h),Y=ho=>yAt(ho,ts),dark=a>5.3;
  const top=a<11.3?(a<6?mix('#5fb4ff','#0b1840',(a-4)/2):mix('#0b1840','#030409',(a-6)/1.5)):mix('#030409','#ff9a3c',(a-11.3)/.9);
  const bot=a<11.3?(a<6?mix('#cfeaff','#1d3570',(a-4)/2):mix('#1d3570','#05060c',(a-6)/1.5)):mix('#05060c','#fff1c2',(a-11.3)/.9);
  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);cx.fillStyle=g;cx.fillRect(0,0,W,H);
