@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>のびろ豆苗</title>
+<meta name="claude:search" content="豆苗の光屈性を体感するアクションゲーム。スポットライトを動かして豆苗の伸びる向きを操り、倒さずに高く伸ばす。光が強いほど速く伸びる。初級・中級・上級は1mでクリア、超級はエンドレスで、窓辺から家、ビル、スカイツリー、雲と飛行機、宇宙、月、金星、水星を経て太陽まで伸びていく。車の反射光、懐中電灯の鴉、人工衛星、宇宙人が邪魔をする。">
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta property="og:title" content="のびろ豆苗">
+<meta property="og:description" content="ライトで光の向きを操って、豆苗を倒さずに高く伸ばすゲーム。光屈性を体感しよう。 #のびろ豆苗">
+<meta property="og:image" content="https://maepu-space.github.io/toumyou/thumb.png">
+<meta property="og:url" content="https://maepu-space.github.io/toumyou/">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#1b1d1f,#f1f1ee);--sub:light-dark(#62666b,#a3a7ac);--sun:#ffc531;--red:#e5483a;--card:light-dark(#f4f1ea,#1e2226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 18px;background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sun);color:#1b1d1f;padding:12px 16px}
+.hd{max-width:960px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:800}
+.hd p{margin:0;font-size:15px}
+</style>
+<header><div class="hd"><h1>のびろ豆苗</h1><p>ライトで光の向きを操って、倒さずに高く伸ばそう</p></div></header>
+
+<style>
+main{max-width:960px;margin:auto;padding:12px 12px 24px}
+.stage{position:relative;border-radius:20px;overflow:hidden;height:min(76vh,720px);background:#cfe8ff;touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:100%;cursor:none}
+.hud{position:absolute;inset:10px 10px auto;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.pill{background:#ffffffe0;color:#1b1d1f;border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px}
+.pill b{font-size:22px}
+.dg{display:flex;align-items:center;gap:8px}
+.dg i{display:block;width:90px;height:10px;border-radius:5px;background:#d9dde1;overflow:hidden}
+.dg i s{display:block;height:100%;width:0;background:#36b24a}
+.ov[hidden]{display:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0b1a2a99;padding:16px;overflow:auto}
+.box{background:var(--bg);color:var(--ink);border-radius:22px;padding:22px;max-width:480px;width:100%;text-align:center}
+.box h2{margin:0 0 6px;font-size:30px;line-height:1.1}
+.lv{display:grid;gap:8px;margin:14px 0 6px}
+.lv button{display:flex;justify-content:space-between;gap:12px;text-align:start;align-items:center;font-weight:500}
+.lv button b{font-size:18px;white-space:nowrap}
+.lv button.on{box-shadow:0 0 0 3px var(--red) inset}
+.big{font-size:40px;font-weight:800;line-height:1.1;margin:8px 0}
+.go{background:var(--red);color:#fff;font-size:19px;padding:10px 30px;margin-top:8px}
+.note{color:var(--sub);font-size:14px;margin:10px 0 0}
+.share{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.share a,.share button{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:14px;font-weight:800;text-decoration:none;color:#fff;font-size:15px}
+.sx{background:#000}.sf{background:#1877f2}.share .si{background:linear-gradient(45deg,#f9a03f,#e1306c,#833ab4)}
+#igbox img{width:100%;max-width:300px;border-radius:12px;margin-top:12px}
+#igbox:empty{display:none}
+</style>
+<main>
+ <div class="stage" id="stage">
+  <canvas id="cv" aria-label="豆苗のゲーム画面"></canvas>
+  <div class="hud"><span class="pill">高さ <b id="hH">0.0 cm</b></span><span class="pill" id="hS">窓辺</span><span class="pill">成長 <b id="hG">×0.0</b></span><span class="pill dg">傾き <i><s id="hD"></s></i></span><span class="pill" id="hL">初級</span></div>
+  <div class="ov" id="ov"></div>
+ </div>
+ <p class="note">操作：画面の上でマウスを動かす／指でなぞる（矢印キーでも可）。豆苗は茎の先で光を感じ、影になった側がよく伸びることで光の方へ曲がります（光屈性）。光を多く浴びるほど速く伸び、高くなるほど太陽に近づいて加速します。重心が根元からはみ出すと倒れます。距離は地上からの高さで、金星・水星は地球に最も近づいたときの距離です。</p>
+</main>
+
+<script>
+{
+const SUN=1.496e11;
+const LV={
+ easy:{n:'初級',d:'太陽が動いて引っぱる。1mでクリア',goal:1},
+ mid:{n:'中級',d:'太陽＋車の窓の反射光。1mでクリア',goal:1,car:1},
+ hard:{n:'上級',d:'中級＋懐中電灯の鴉。1mでクリア',goal:1,car:1,crow:1},
+ super:{n:'超級',d:'エンドレス。飛行機・人工衛星・宇宙人をかわして太陽へ',goal:SUN,car:1,crow:1,sup:1}
+};
+// 光の基本の強さ：太陽 > 反射光 > 自分のライト = おじゃまライト（鴉・宇宙人）
+const BASE={sun:1,glint:.8,me:.6,crow:.6,foe:.6};
+const STAGES=[[0,'窓辺'],[1,'家'],[10,'ビル街'],[300,'スカイツリー'],[1e3,'雲と飛行機'],[1e5,'宇宙'],[2e8,'月'],[3e10,'金星'],[6.5e10,'水星'],[1.2e11,'太陽']];
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),st=document.getElementById('stage'),ov=document.getElementById('ov');
+const hH=document.getElementById('hH'),hD=document.getElementById('hD'),hL=document.getElementById('hL'),hS=document.getElementById('hS'),hG=document.getElementById('hG');
+let W=0,H=0,dpr=1,level='easy',G=null,raf=0,last=0;
+const spot={x:0,y:0},keys={};
+const SEG=6,TOL=28,K=300,FONT='"M PLUS Rounded 1c",sans-serif';
+const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const A=h=>Math.log10(1+h/.1);
+const STARS=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.4}));
+let best={};try{best=JSON.parse(localStorage.getItem('tobyo-best2')||'{}')}catch(e){}
+
+function fmt(h){
+ if(h<1)return (h*100).toFixed(1)+' cm';
+ if(h<1000)return h.toFixed(h<10?2:1)+' m';
+ const km=h/1000;
+ if(km<1e4)return km.toFixed(1)+' km';
+ if(km<1e8)return (km/1e4).toFixed(1)+'万 km';
+ return (km/1e8).toFixed(2)+'億 km';
+}
+const stageOf=h=>{let n=STAGES[0][1];for(const[s,m]of STAGES)if(h>=s)n=m;return n};
+
+function size(){const r=st.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);if(!G)drawIdle()}
+const ro=new ResizeObserver(size);ro.observe(st);
+
+function newGame(){
+ const bx=W/2,by=H-70;
+ G={t:0,bx,by,pts:[{x:bx,y:by}],a:0,acc:0,h:0,cx:0,cy:0,leaves:[],fall:0,fallV:0,piv:0,dead:false,danger:0,
+  gl:{st:'off',t:rnd(6,10),k:'car',x:0,y:0,vx:0},foe:{st:'off',t:rnd(8,12),k:'crow',x:-60,y:120,tx:0,ty:0,dz:0,say:0,flap:0}};
+ spot.x=bx;spot.y=by-220;
+}
+const tip=()=>G.pts[G.pts.length-1];
+
+function sunPos(tsy){
+ const a=A(G.h),p=(G.t%40)/40,amp=1-cl((a-6)/5)*.7,f=cl((a-11.2)/.9);
+ let x=W/2+(p-.5)*W*.84*amp,y=70-50*Math.sin(Math.PI*p);
+ const ly=Math.max(60,tsy+(a-A(SUN))*K);
+ return{x:x+(W/2-x)*f,y:y+(ly-y)*f,f};
+}
+// 光の強さは距離の2乗に反比例（近いと強く、遠いと弱い）
+const df=(x,y,ts)=>cl((160/Math.max(30,Math.hypot(x-ts.x,y-ts.y)))**2,.04,2.5);
+
+function lights(ts){
+ const L=[],s=sunPos(ts.y);
+ L.push({x:s.x,y:s.y,e:BASE.sun*(1+.06*A(G.h))});
+ L.push({x:spot.x,y:spot.y,e:BASE.me*df(spot.x,spot.y,ts)});
+ if(G.gl.st==='on')L.push({x:G.gl.x,y:G.gl.y,e:BASE.glint*df(G.gl.x,G.gl.y,ts)});
+ if(G.foe.st==='hover')L.push({x:G.foe.x,y:G.foe.y,e:(G.foe.k==='crow'?BASE.crow:BASE.foe)*df(G.foe.x,G.foe.y,ts)});
+ return L;
+}
+
+const roadY=ts=>G.h<1?16+Math.min(H*.42,260)-20:Math.min(H-30,ts.y+A(G.h)*K-10);
+function events(dt,ts){
+ const h=G.h,c=LV[level],g=G.gl,r=G.foe;
+ g.t-=dt;
+ if(g.st==='off'&&g.t<=0){
+  const k=c.car&&h<300?'car':c.sup&&h>=1e3&&h<1e5?'plane':c.sup&&h>=1e5&&h<4e8?'sat':null;
+  if(k){const L=Math.random()<.5;g.k=k;g.st='warn';g.t=.9;g.y=cl(ts.y+rnd(-70,90),60,H-80);
+   if(k==='car'){g.x=L?-40:W+40;g.vx=(L?1:-1)*rnd(100,140);g.y=roadY(ts)}else{g.x=L?W*.1:W*.9;g.vx=(L?1:-1)*(k==='plane'?40:20)}}
+  else g.t=2;
+ }else if(g.st==='warn'&&g.t<=0){g.st='on';g.t=g.k==='car'?99:2.6}
+ else if(g.st==='on'&&g.t<=0){g.st='off';g.t=rnd(5,9)}
+ if(g.st!=='off')g.x+=g.vx*dt;
+ // 車の反射光は車と一緒に道路を移動し、画面外へ出たら消える
+ if(g.k==='car'&&g.st!=='off'){g.y=roadY(ts);if(g.st==='on'&&(g.x<-60||g.x>W+60)){g.st='off';g.t=rnd(5,9)}}
+ r.t-=dt;r.flap+=dt*12;
+ if(r.st==='off'&&r.t<=0){
+  const k=c.crow&&h<1e3?'crow':c.sup&&h>=1e5?'alien':null;
+  if(k){r.k=k;r.st='in';const L=Math.random()<.5;r.x=L?-50:W+50;r.y=rnd(60,H*.45);r.dz=0}else r.t=2;
+ }
+ if(r.st==='in'||r.st==='hover'){
+  if(r.st==='in'||Math.random()<dt*.6){const s=r.x<ts.x?-1:1;r.tx=ts.x+s*rnd(110,170);r.ty=ts.y+rnd(-110,10)}
+  r.x+=(r.tx-r.x)*Math.min(1,dt*2);r.y+=(r.ty-r.y)*Math.min(1,dt*2);
+  if(r.st==='in'&&Math.hypot(r.tx-r.x,r.ty-r.y)<20){r.st='hover';r.t=rnd(5,8)}
+  if(Math.hypot(spot.x-r.x,spot.y-r.y)<60){r.dz+=dt;if(r.dz>1){r.st='flee';r.say=1.4}}
+  if(r.st==='hover'&&r.t<=0)r.st='flee';
+ }
+ if(r.st==='flee'){r.x+=(r.x<W/2?-1:1)*260*dt;r.y-=120*dt;if(r.x<-80||r.x>W+80){r.st='off';r.t=r.k==='alien'?rnd(14,22):rnd(6,10)}}
+ if(r.say>0)r.say-=dt;
+}
+
+function step(dt){
+ G.t+=dt;
+ const k=320*dt;if(keys.ArrowLeft)spot.x-=k;if(keys.ArrowRight)spot.x+=k;if(keys.ArrowUp)spot.y-=k;if(keys.ArrowDown)spot.y+=k;
+ spot.x=cl(spot.x,0,W);spot.y=cl(spot.y,0,H);
+ const tp=tip(),ts={x:tp.x-G.cx,y:tp.y-G.cy};
+ events(dt,ts);
+ if(G.dead){G.fallV+=dt*3.2;G.fall+=Math.sign(G.fall||1)*G.fallV*dt;if(Math.abs(G.fall)>1.45)over(false);return}
+ // 光屈性：光の向きへ茎の先を曲げる
+ let lx=0,ly=-.3,lg=0;
+ for(const l of lights(ts)){const dx=l.x-ts.x,dy=l.y-ts.y,d=Math.hypot(dx,dy)||1;lx+=l.e*dx/d;ly+=l.e*dy/d;lg+=l.e}
+ G.lg=lg;
+ const mag=Math.hypot(lx,ly);let diff=Math.atan2(lx,-ly)-G.a;diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+ const rate=1.3*Math.min(mag,1.6)*dt;G.a+=cl(diff,-rate,rate);
+ // 成長：光が強いほど・高いほど速い
+ const h=G.h,dlen=.015*lg*(h+.25)*(1+Math.log10(1+h))*dt;
+ G.h+=dlen*Math.max(0,Math.cos(G.a));
+ G.acc+=Math.min(dlen*1000,40*cl(lg/1.5,.4,1.4)*dt);
+ while(G.acc>=SEG){G.acc-=SEG;const p=tip();G.pts.push({x:p.x+Math.sin(G.a)*SEG,y:p.y-Math.cos(G.a)*SEG});if(G.pts.length%9===0)G.leaves.push({i:G.pts.length-1,s:Math.random()<.5?1:-1})}
+ // 安定性：直近の茎の重心が支点からずれると倒れる
+ const n=G.pts.length,ai=Math.max(0,n-150),ax=G.pts[ai].x;let sx=0;for(let i=ai;i<n;i++)sx+=G.pts[i].x;
+ const com=sx/(n-ai)-ax;G.danger=Math.abs(G.a)>1.75?1:Math.abs(com)/TOL;
+ if(G.danger>=1){G.dead=true;G.piv=ai;G.fall=Math.sign(com||G.a)*.02;G.fallV=.2}
+ const goal=LV[level].goal;if(G.h>=goal){G.h=goal;over(true);return}
+ const t2=tip();
+ G.cy+=(Math.min(0,t2.y-H*.42)-G.cy)*Math.min(1,dt*3);
+ const off=t2.x-G.cx-W/2;if(Math.abs(off)>W*.22)G.cx+=(off-Math.sign(off)*W*.22)*Math.min(1,dt*3);
+}
+
+/* ---------- 背景：窓辺 ---------- */
+function kitchen(sp){
+ cx.fillStyle='#f6efe2';cx.fillRect(0,0,W,H);
+ const wx=W*.06,wy=16,ww=W*.88,wh=Math.min(H*.42,260);
+ const g=cx.createLinearGradient(0,wy,0,wy+wh);g.addColorStop(0,'#7cc4ff');g.addColorStop(1,'#d7f0ff');
+ cx.fillStyle=g;cx.fillRect(wx,wy,ww,wh);
+ cx.fillStyle='#b9cbe0';for(let i=0;i<7;i++){const hx=wx+i*ww/7,hh=40+((i*37)%50);cx.fillRect(hx+6,wy+wh-hh,ww/7-12,hh)}
+ cx.fillStyle='#8c96a3';cx.fillRect(wx,wy+wh-14,ww,14);
+ sunDraw(sp,18);
+ cx.strokeStyle='#fff';cx.lineWidth=10;cx.strokeRect(wx,wy,ww,wh);cx.lineWidth=6;cx.beginPath();cx.moveTo(wx+ww/2,wy);cx.lineTo(wx+ww/2,wy+wh);cx.stroke();
+ cx.strokeStyle='#e8dfcf';cx.lineWidth=1;for(let y=wy+wh+30;y<H;y+=30){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+}
+function sunDraw(s,r){
+ const R=r*4;const g=cx.createRadialGradient(s.x,s.y,4,s.x,s.y,R);g.addColorStop(0,'#fff6c4');g.addColorStop(.25,'#ffd34dcc');g.addColorStop(1,'#ffd34d00');
+ cx.fillStyle=g;cx.beginPath();cx.arc(s.x,s.y,R,0,7);cx.fill();cx.fillStyle='#ffd23a';cx.beginPath();cx.arc(s.x,s.y,r,0,7);cx.fill();
+}
+
+/* ---------- 背景：屋外〜宇宙（高さは対数目盛り） ---------- */
+const mix=(c1,c2,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const a=p(c1),b=p(c2);return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*cl(t))).join(',')})`};
+function label(t,x,y,dark,al='left'){cx.font=`800 12px ${FONT}`;cx.textAlign=al;cx.fillStyle=dark?'#ffffffdd':'#1b1d1fcc';cx.fillText(t,x,y)}
+function sprite(k,x,y,s=1){
+ cx.save();cx.translate(x,y);cx.scale(s,s);
+ if(k==='car'){cx.fillStyle='#e5483a';cx.beginPath();cx.roundRect(-22,-8,44,12,4);cx.fill();cx.beginPath();cx.roundRect(-12,-16,24,10,4);cx.fill();cx.fillStyle='#bfe6ff';cx.fillRect(-9,-14,8,6);cx.fillRect(1,-14,8,6);cx.fillStyle='#24262b';for(const w of[-12,12]){cx.beginPath();cx.arc(w,5,4,0,7);cx.fill()}}
+ else if(k==='plane'){cx.fillStyle='#f4f6f8';cx.beginPath();cx.ellipse(0,0,26,5,0,0,7);cx.fill();cx.beginPath();cx.moveTo(-4,0);cx.lineTo(-14,14);cx.lineTo(-6,14);cx.lineTo(6,0);cx.fill();cx.beginPath();cx.moveTo(-20,0);cx.lineTo(-26,-10);cx.lineTo(-20,-10);cx.lineTo(-14,0);cx.fill();cx.fillStyle='#4a90d9';for(let i=0;i<5;i++)cx.fillRect(-10+i*5,-2,2,2)}
+ else{cx.fillStyle='#c7ccd2';cx.fillRect(-6,-6,12,12);cx.fillStyle='#2d5fb0';cx.fillRect(-26,-4,18,8);cx.fillRect(8,-4,18,8);cx.strokeStyle='#ffffff55';cx.lineWidth=1;for(let i=-24;i<26;i+=6)if(i<-8||i>8){cx.beginPath();cx.moveTo(i,-4);cx.lineTo(i,4);cx.stroke()}}
+ cx.restore();
+}
+function outdoor(ts,sp){
+ const a=A(G.h),Y=ho=>ts.y+(a-A(ho))*K,dark=a>5.3;
+ const top=a<11.3?(a<6?mix('#5fb4ff','#0b1840',(a-4)/2):mix('#0b1840','#030409',(a-6)/1.5)):mix('#030409','#ff9a3c',(a-11.3)/.9);
+ const bot=a<11.3?(a<6?mix('#cfeaff','#1d3570',(a-4)/2):mix('#1d3570','#05060c',(a-6)/1.5)):mix('#05060c','#fff1c2',(a-11.3)/.9);
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ if(a>5){const al=cl((a-5)/1.5)*(1-cl((a-11.4)/.6));for(const s of STARS){cx.fillStyle=`rgba(255,255,255,${al*.9})`;cx.beginPath();cx.arc(s.x*W,(s.y*H+a*30)%H,s.r,0,7);cx.fill()}}
+ // 地球（宇宙から）
+ if(a>4.3){const R=W*1.3,yy=Y(2e4)+R*.15;cx.fillStyle='#2f6fcf';cx.beginPath();cx.ellipse(W/2,yy+R,R,R,0,0,7);cx.fill();cx.strokeStyle='#8fd0ff88';cx.lineWidth=8;cx.stroke()}
+ // 地面
+ const y0=Y(0);if(y0<H+50){cx.fillStyle='#93b765';cx.fillRect(0,y0,W,H)}
+ // ビル
+ [[.04,70,45],[.14,90,120],[.66,60,180],[.74,80,70],[.9,100,250]].forEach(([x,w,hh])=>{const yt=Y(hh);if(yt>H||y0<-50)return;
+  const X=x*W;cx.fillStyle='#8da3bb';cx.fillRect(X,yt,w,Math.max(0,Math.min(y0,H+20)-yt));cx.fillStyle='#d9ecff';
+  for(let yy=Math.max(yt+8,-20);yy<Math.min(y0,H);yy+=18)for(let xx=X+8;xx<X+w-10;xx+=16)cx.fillRect(xx,yy,8,9);
+  if(yt>0)label(`${hh}m`,X+w/2,yt-6,dark,'center')});
+ // 家
+ const yh=Y(6),yr=Y(9);if(yr<H&&y0>-50){const X=W*.5-280;cx.fillStyle='#f2e3c6';cx.fillRect(X,yh,200,Math.max(0,Math.min(y0,H+20)-yh));
+  cx.fillStyle='#c8553d';cx.beginPath();cx.moveTo(X-16,yh);cx.lineTo(X+100,yr);cx.lineTo(X+216,yh);cx.fill();
+  cx.fillStyle='#9fd3ff';for(const[fx,fh]of[[30,1.5],[120,1.5],[30,4.5],[120,4.5]]){const fy=Y(fh+1);cx.fillRect(X+fx,fy,50,Math.max(6,Y(fh)-fy))}
+  label('家 9m',X+100,yr-8,dark,'center')}
+ // スカイツリー
+ const ys=Y(634);if(ys<H&&y0>-50){const X=W*.86;cx.fillStyle='#e7ecf2';cx.beginPath();cx.moveTo(X-16,Math.min(y0,H+40));cx.lineTo(X-4,Y(450));cx.lineTo(X-2,ys);cx.lineTo(X+2,ys);cx.lineTo(X+4,Y(450));cx.lineTo(X+16,Math.min(y0,H+40));cx.fill();
+  cx.fillStyle='#b7c3cf';cx.fillRect(X-12,Y(350)-5,24,10);cx.fillRect(X-9,Y(450)-4,18,8);label('スカイツリー 634m',X-6,ys-8,dark,'right')}
+ // 雲
+ [[1500,.15],[2500,.7],[4000,.3],[6000,.82],[8000,.5],[3200,.05]].forEach(([hh,x])=>{const yy=Y(hh);if(yy<-40||yy>H+40)return;cx.fillStyle='#ffffffdd';
+  for(const[dx,dy,r]of[[0,0,22],[22,-8,26],[46,0,20],[24,6,22]]){cx.beginPath();cx.arc(x*W+dx,yy+dy,r,0,7);cx.fill()}});
+ const marks=[[1e4,'旅客機 10km','plane',.32],[1e5,'宇宙のはじまり 100km',null],[4e5,'国際宇宙ステーション 400km','sat',.62],[2.02e7,'GPS衛星 2万km','sat',.25],[3.58e7,'静止衛星 3.6万km','sat',.7]];
+ for(const[hh,t,k,x]of marks){const yy=Y(hh);if(yy<-30||yy>H+30)continue;
+  if(k){sprite(k,x*W,yy,.8);label(t,x*W+28,yy+4,dark)}else{cx.setLineDash([6,6]);cx.strokeStyle='#ffffff88';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(W,yy);cx.stroke();cx.setLineDash([]);label(t,W-10,yy-6,dark,'right')}}
+ // 天体
+ for(const[hh,t,r,c,x]of[[3.844e8,'月 38万km',46,'#e6e3d8',.3],[4e10,'金星 約4000万km',30,'#f1d58a',.7],[7.7e10,'水星 約7700万km',20,'#a9a49c',.28]]){const yy=Y(hh);if(yy<-80||yy>H+80)continue;
+  cx.fillStyle=c;cx.beginPath();cx.arc(x*W,yy,r,0,7);cx.fill();cx.fillStyle='#00000018';cx.beginPath();cx.arc(x*W+r*.3,yy+r*.2,r*.8,0,7);cx.fill();label(t,x*W,yy+r+16,dark,'center')}
+ sunDraw(sp,18+sp.f*130);if(sp.f>.2)label('太陽 1.5億km',sp.x,sp.y+18+sp.f*130+18,false,'center');
+ // 目盛り
+ [[1,'1m'],[10,'10m'],[100,'100m'],[1e3,'1km'],[1e4,'10km'],[1e5,'100km'],[1e6,'1000km'],[1e7,'1万km'],[1e8,'10万km'],[1e9,'100万km'],[1e10,'1000万km'],[1e11,'1億km']].forEach(([hh,t])=>{const yy=Y(hh);if(yy<30||yy>H)return;
+  cx.fillStyle=dark?'#ffffff99':'#1b1d1f88';cx.fillRect(0,yy,14,2);label(t,18,yy+4,dark)});
+}
+
+function pot(){
+ const bx=G.bx-G.cx,by=G.by-G.cy;if(by>H+80)return;
+ cx.fillStyle='#d8c7a8';cx.fillRect(0,by+40,W,H);
+ cx.fillStyle='#ffffffee';cx.beginPath();cx.roundRect(bx-62,by-6,124,46,8);cx.fill();
+ cx.fillStyle='#9fd3ff88';cx.fillRect(bx-56,by+14,112,22);
+ cx.fillStyle='#e9e2c4';for(let i=0;i<9;i++){cx.beginPath();cx.arc(bx-48+i*12,by+6,6,0,7);cx.fill()}
+ cx.strokeStyle='#8cc955';cx.lineWidth=3;cx.lineCap='round';
+ [-44,-30,-16,18,32,46].forEach((o,i)=>{const h=40+(i*13)%25;cx.beginPath();cx.moveTo(bx+o,by);cx.quadraticCurveTo(bx+o+(o>0?6:-6),by-h/2,bx+o+(o>0?3:-3),by-h);cx.stroke();
+  cx.fillStyle='#5fae3b';cx.beginPath();cx.ellipse(bx+o+(o>0?8:-8),by-h,7,4,o>0?-.5:.5,0,7);cx.fill()});
+}
+
+function stem(){
+ const pts=G.pts,pv=pts[G.piv];
+ cx.save();cx.translate(-G.cx,-G.cy);cx.translate(pv.x,pv.y);cx.rotate(G.fall);cx.translate(-pv.x,-pv.y);
+ const sh=G.danger>.7&&!G.dead?Math.sin(G.t*40)*1.2:0,yMin=G.cy-40,yMax=G.cy+H+40;
+ cx.strokeStyle='#9bd35f';cx.lineWidth=5;cx.lineCap='round';cx.lineJoin='round';
+ cx.beginPath();let on=false;for(const p of pts){if(p.y<yMin||p.y>yMax){on=false;continue}on?cx.lineTo(p.x+sh,p.y):cx.moveTo(p.x+sh,p.y);on=true}cx.stroke();
+ cx.strokeStyle='#c9ee93';cx.lineWidth=1.5;cx.stroke();
+ for(const l of G.leaves){const p=pts[l.i];if(!p||p.y<yMin||p.y>yMax)continue;cx.fillStyle='#4fa636';
+  cx.beginPath();cx.ellipse(p.x+l.s*9+sh,p.y-2,9,5,l.s*-.5,0,7);cx.fill();
+  cx.fillStyle='#6cc04a';cx.beginPath();cx.ellipse(p.x-l.s*7+sh,p.y-4,6,3.5,l.s*.6,0,7);cx.fill()}
+ const t=pts[pts.length-1];cx.translate(t.x+sh,t.y);cx.rotate(G.a);
+ cx.fillStyle='#5fbf3f';cx.beginPath();cx.ellipse(-5,-3,7,4,.6,0,7);cx.fill();cx.beginPath();cx.ellipse(5,-4,7,4,-.6,0,7);cx.fill();
+ cx.strokeStyle='#7fcf4f';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-4);cx.bezierCurveTo(4,-14,-6,-16,-3,-10);cx.stroke();
+ cx.restore();
+}
+
+function beam(x,y,tx,ty,col,w){
+ const a=Math.atan2(ty-y,tx-x),d=Math.hypot(tx-x,ty-y);
+ cx.save();cx.translate(x,y);cx.rotate(a);const g=cx.createLinearGradient(0,0,d,0);g.addColorStop(0,col+'aa');g.addColorStop(1,col+'00');
+ cx.fillStyle=g;cx.beginPath();cx.moveTo(0,-6);cx.lineTo(d,-w);cx.lineTo(d,w);cx.lineTo(0,6);cx.fill();cx.restore();
+}
+function lamp(ts){
+ beam(spot.x,spot.y,ts.x,ts.y,'#fff3a8',46);
+ const a=Math.atan2(ts.y-spot.y,ts.x-spot.x);cx.save();cx.translate(spot.x,spot.y);cx.rotate(a);
+ cx.fillStyle='#e5483a';cx.beginPath();cx.moveTo(-18,-12);cx.lineTo(8,-16);cx.lineTo(8,16);cx.lineTo(-18,12);cx.closePath();cx.fill();
+ cx.fillStyle='#fff7c9';cx.beginPath();cx.ellipse(8,0,4,15,0,0,7);cx.fill();cx.restore();
+}
+function glint(ts){
+ const g=G.gl;if(g.st==='off')return;
+ sprite(g.k,g.x,g.y,1);
+ cx.globalAlpha=g.st==='warn'?(Math.sin(G.t*30)>0?.4:.12):1;
+ if(g.st==='on')beam(g.x,g.y,ts.x,ts.y,'#cfefff',36);
+ const r=cx.createRadialGradient(g.x,g.y,2,g.x,g.y,48);r.addColorStop(0,'#ffffff');r.addColorStop(1,'#bfe8ff00');
+ cx.fillStyle=r;cx.beginPath();cx.arc(g.x,g.y,48,0,7);cx.fill();
+ cx.strokeStyle='#fff';cx.lineWidth=3;for(let i=0;i<4;i++){const a=i*Math.PI/4+G.t;cx.beginPath();cx.moveTo(g.x+Math.cos(a)*30,g.y+Math.sin(a)*30);cx.lineTo(g.x-Math.cos(a)*30,g.y-Math.sin(a)*30);cx.stroke()}
+ cx.globalAlpha=1;
+ if(g.st==='warn'){cx.font=`800 14px ${FONT}`;cx.textAlign='center';cx.fillStyle='#fff';cx.strokeStyle='#1b1d1f';cx.lineWidth=3;const t={car:'キラッ',plane:'飛行機がキラッ',sat:'衛星がキラッ'}[g.k];cx.strokeText(t,g.x,g.y-34);cx.fillText(t,g.x,g.y-34)}
+}
+function foe(ts){
+ const r=G.foe;if(r.st==='off')return;
+ if(r.st==='hover')beam(r.x,r.y,ts.x,ts.y,r.k==='alien'?'#b6ff8a':'#ffe08a',40);
+ const fl=Math.sin(r.flap)*6,face=ts.x>r.x?1:-1;
+ cx.save();cx.translate(r.x,r.y);
+ if(r.k==='crow'){cx.scale(face,1);
+  cx.fillStyle='#24262b';cx.beginPath();cx.ellipse(-14,-2+fl*.4,14,7,-.6+fl*.05,0,7);cx.fill();cx.beginPath();cx.ellipse(0,0,22,19,0,0,7);cx.fill();
+  cx.beginPath();cx.moveTo(-18,6);cx.lineTo(-32,14);cx.lineTo(-20,-2);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(8,-6,6,0,7);cx.fill();cx.fillStyle='#24262b';cx.beginPath();cx.arc(10,-6,3,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(11,-7,1,0,7);cx.fill();
+  cx.fillStyle='#ff9aa8aa';cx.beginPath();cx.ellipse(10,4,4,2.5,0,0,7);cx.fill();
+  cx.fillStyle='#ffbe3b';cx.beginPath();cx.moveTo(18,-3);cx.lineTo(29,0);cx.lineTo(18,3);cx.fill();
+  cx.fillStyle='#8d949c';cx.fillRect(10,8,16,7);cx.fillStyle='#fff3b0';cx.fillRect(25,8,3,7);
+  cx.fillStyle='#ffbe3b';cx.fillRect(-4,18,2,6);cx.fillRect(4,18,2,6);
+ }else{const bob=Math.sin(r.flap*.4)*3;cx.translate(0,bob);
+  cx.fillStyle='#9be7c4aa';cx.beginPath();cx.arc(0,-6,16,Math.PI,0);cx.fill();
+  cx.fillStyle='#7ad36b';cx.beginPath();cx.ellipse(0,-8,9,10,0,0,7);cx.fill();
+  cx.fillStyle='#1b1d1f';cx.beginPath();cx.ellipse(-4,-9,3,4,.3,0,7);cx.fill();cx.beginPath();cx.ellipse(4,-9,3,4,-.3,0,7);cx.fill();
+  cx.fillStyle='#ff9aa8';cx.beginPath();cx.arc(-6,-3,1.8,0,7);cx.fill();cx.beginPath();cx.arc(6,-3,1.8,0,7);cx.fill();
+  cx.fillStyle='#b8c0c9';cx.beginPath();cx.ellipse(0,2,30,9,0,0,7);cx.fill();
+  cx.fillStyle='#ffd43b';for(let i=-2;i<=2;i++){cx.beginPath();cx.arc(i*11,3,2.4,0,7);cx.fill()}}
+ cx.restore();
+ if(r.dz>0&&r.st!=='flee'){cx.fillStyle='#e5483a';cx.fillRect(r.x-20,r.y-38,40*Math.min(1,r.dz),4)}
+ if(r.say>0||r.st==='hover'&&r.t<1.2){cx.font=`800 14px ${FONT}`;cx.textAlign='center';
+  const t=r.k==='crow'?(r.say>0?'まぶしいカァ！':'カァ〜'):(r.say>0?'まぶしいピポ！':'ピポパ〜');
+  const w=cx.measureText(t).width+16;cx.fillStyle='#fff';cx.beginPath();cx.roundRect(r.x-w/2,r.y-64,w,24,10);cx.fill();cx.fillStyle='#1b1d1f';cx.fillText(t,r.x,r.y-47)}
+}
+
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;
+ step(dt);if(!G)return;
+ const tp=tip(),ts={x:tp.x-G.cx,y:tp.y-G.cy},sp=sunPos(ts.y),fade=cl((G.h-.8)/.4);
+ if(fade>0)outdoor(ts,sp);
+ if(fade<1){cx.globalAlpha=1-fade;kitchen(sp);cx.globalAlpha=1}
+ pot();stem();glint(ts);foe(ts);if(!G.dead)lamp(ts);
+ hH.textContent=fmt(G.h);hS.textContent=stageOf(G.h);hG.textContent='×'+(G.lg||0).toFixed(1);
+ const d=Math.min(1,G.danger||0);hD.style.width=d*100+'%';hD.style.background=d>.7?'#e5483a':d>.4?'#ffb020':'#36b24a';
+ raf=requestAnimationFrame(frame);
+}
+function drawIdle(){if(!W)return;const keep=G;G={t:8,h:0};kitchen(sunPos(H*.4));G=keep}
+
+/* ---------- SNSシェア ---------- */
+// claude.ai上ではアーティファクトのURL、GitHub Pagesなどで公開したときはそのページのURLを共有する
+const SHARE_URL=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://claude.ai/artifact/CUEvvVtMFsH5zk5JD97gp5';
+const TAG='#のびろ豆苗';let LAST=null;
+function fit(c,t,x,y,size,max,F){let n=size;c.font=F(n);while(c.measureText(t).width>max&&n>10){n-=2;c.font=F(n)}c.fillText(t,x,y)}
+function drawCard(c,w,h,res){
+ const wide=w>h*1.3,s=Math.min(w,h)/630,F=n=>`800 ${n*s}px "M PLUS Rounded 1c","Noto Sans CJK JP",sans-serif`;
+ let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5fb4ff');g.addColorStop(1,'#d7f0ff');c.fillStyle=g;c.fillRect(0,0,w,h);
+ const iw=wide?w*.52:w,ih=wide?h:h*.66;
+ const sx=iw*.8,sy=ih*.2;g=c.createRadialGradient(sx,sy,6,sx,sy,120*s);g.addColorStop(0,'#fff6c4');g.addColorStop(.3,'#ffd34dcc');g.addColorStop(1,'#ffd34d00');
+ c.fillStyle=g;c.beginPath();c.arc(sx,sy,120*s,0,7);c.fill();c.fillStyle='#ffd23a';c.beginPath();c.arc(sx,sy,34*s,0,7);c.fill();
+ const px=iw*.44,py=ih*.84;
+ c.fillStyle='#f6efe2';c.fillRect(0,py+18*s,iw,ih);
+ const P=[[px,py],[px-140*s,py-ih*.32],[px+170*s,py-ih*.5],[px+6*s,ih*.14]];
+ const bz=t=>{const u=1-t;return[0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k])};
+ const [tx,ty]=bz(1);
+ const lx=iw*.1,ly=ih*.34,la=Math.atan2(ty-ly,tx-lx),ld=Math.hypot(tx-lx,ty-ly);
+ c.save();c.translate(lx,ly);c.rotate(la);g=c.createLinearGradient(0,0,ld,0);g.addColorStop(0,'#fff3a8cc');g.addColorStop(1,'#fff3a800');
+ c.fillStyle=g;c.beginPath();c.moveTo(0,-10*s);c.lineTo(ld,-60*s);c.lineTo(ld,60*s);c.lineTo(0,10*s);c.fill();
+ c.fillStyle='#e5483a';c.beginPath();c.moveTo(-30*s,-20*s);c.lineTo(14*s,-26*s);c.lineTo(14*s,26*s);c.lineTo(-30*s,20*s);c.closePath();c.fill();
+ c.fillStyle='#fff7c9';c.beginPath();c.ellipse(14*s,0,6*s,24*s,0,0,7);c.fill();c.restore();
+ c.strokeStyle='#8cc955';c.lineWidth=5*s;c.lineCap='round';
+ [-56,-38,-20,22,40,58].forEach((o,i)=>{const hh=(50+(i*17)%30)*s;c.beginPath();c.moveTo(px+o*s,py);c.quadraticCurveTo(px+o*s+(o>0?8:-8)*s,py-hh/2,px+o*s+(o>0?4:-4)*s,py-hh);c.stroke();
+  c.fillStyle='#5fae3b';c.beginPath();c.ellipse(px+o*s+(o>0?11:-11)*s,py-hh,10*s,6*s,o>0?-.5:.5,0,7);c.fill()});
+ c.strokeStyle='#9bd35f';c.lineWidth=12*s;c.lineJoin='round';c.beginPath();c.moveTo(...P[0]);c.bezierCurveTo(...P[1],...P[2],...P[3]);c.stroke();
+ c.strokeStyle='#c9ee93';c.lineWidth=3*s;c.stroke();
+ [.22,.36,.5,.64,.78,.9].forEach((t,i)=>{const[x,y]=bz(t),d=i%2?1:-1;c.fillStyle='#4fa636';c.beginPath();c.ellipse(x+d*20*s,y-4*s,20*s,11*s,d*-.5,0,7);c.fill();
+  c.fillStyle='#6cc04a';c.beginPath();c.ellipse(x-d*14*s,y-8*s,13*s,7*s,d*.6,0,7);c.fill()});
+ c.fillStyle='#5fbf3f';c.beginPath();c.ellipse(tx-11*s,ty-6*s,15*s,8*s,.6,0,7);c.fill();c.beginPath();c.ellipse(tx+11*s,ty-8*s,15*s,8*s,-.6,0,7);c.fill();
+ c.fillStyle='#ffffff';c.beginPath();c.roundRect(px-80*s,py-12*s,160*s,50*s,12*s);c.fill();
+ c.fillStyle='#e9e2c4';for(let i=0;i<10;i++){c.beginPath();c.arc(px-63*s+i*14*s,py-2*s,7*s,0,7);c.fill()}
+ const cx2=iw*.84,cy2=ih*.56;c.save();c.translate(cx2,cy2);c.scale(-1.5*s,1.5*s);
+ c.fillStyle='#24262b';c.beginPath();c.ellipse(0,0,22,19,0,0,7);c.fill();c.beginPath();c.ellipse(-14,-2,14,7,-.6,0,7);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(8,-6,6,0,7);c.fill();c.fillStyle='#24262b';c.beginPath();c.arc(10,-6,3,0,7);c.fill();
+ c.fillStyle='#ff9aa8aa';c.beginPath();c.ellipse(10,4,4,2.5,0,0,7);c.fill();
+ c.fillStyle='#ffbe3b';c.beginPath();c.moveTo(18,-3);c.lineTo(29,0);c.lineTo(18,3);c.fill();
+ c.fillStyle='#8d949c';c.fillRect(10,8,16,7);c.restore();
+ c.fillStyle='#ffc531';c.textAlign=wide?'left':'center';
+ const T=res||{big:'光でのばせ！',sub:'光屈性を体感するゲーム'};
+ if(wide){c.fillRect(iw,0,w-iw,h);c.fillStyle='#1b1d1f';const x=iw+40*s,m=w-iw-70*s;
+  fit(c,'のびろ豆苗',x,h*.3,64,m,F);fit(c,T.big,x,h*.52,52,m,F);fit(c,T.sub,x,h*.64,24,m,F);c.fillStyle='#2a6fb0';fit(c,TAG,x,h*.84,30,m,F)}
+ else{c.fillRect(0,ih,w,h-ih);c.fillStyle='#1b1d1f';const x=w/2,m=w*.9;
+  fit(c,'のびろ豆苗',x,ih+(h-ih)*.27,44,m,F);fit(c,T.big,x,ih+(h-ih)*.58,58,m,F);fit(c,T.sub,x,ih+(h-ih)*.76,22,m,F);c.fillStyle='#2a6fb0';fit(c,TAG,x,ih+(h-ih)*.93,24,m,F)}
+}
+window.tobyoCard=drawCard;
+async function igShare(box){
+ const cv2=document.createElement('canvas');cv2.width=cv2.height=1080;drawCard(cv2.getContext('2d'),1080,1080,LAST.card);
+ const cap=LAST.msg+'\n'+SHARE_URL;
+ try{await navigator.clipboard.writeText(cap)}catch(e){}
+ try{const b=await new Promise(r=>cv2.toBlob(r,'image/png')),f=new File([b],'nobiro-toumyou.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:cap});return}}catch(e){}
+ box.innerHTML=`<img alt="のびろ豆苗の結果イラスト" src="${cv2.toDataURL('image/png')}"><p class="note">画像を長押し（PCは右クリック）で保存して、Instagramに投稿してください。キャプションはコピーしました。</p><button data-cap>キャプションをもう一度コピー</button>`;
+}
+
+function over(clear){
+ const h=G.h,t=G.t,b=best[level]||{h:0,t:0};
+ let nb=false;
+ if(clear&&LV[level].goal===1){if(!b.t||t<b.t){b.t=t;nb=true}}
+ if(h>b.h){b.h=h;nb=true}
+ best[level]=b;try{localStorage.setItem('tobyo-best2',JSON.stringify(best))}catch(e){}
+ const lvn=LV[level].n,stg=stageOf(h);
+ LAST={msg:(clear&&level!=='super'?`豆苗を光で操って、1mまで${t.toFixed(1)}秒で伸ばした！`:clear?'豆苗を光で操って、ついに太陽まで伸ばした！':`豆苗を光で操って、${fmt(h)}（${stg}）まで伸ばした！`)+`【${lvn}】\n光屈性を体感するゲーム ${TAG}`,
+  card:{big:clear&&level!=='super'?`1mを${t.toFixed(1)}秒でクリア`:clear?'太陽に到達！':fmt(h),sub:`${lvn}・${clear&&level!=='super'?'窓辺':stg}`}};
+ cancelAnimationFrame(raf);G=null;ov.hidden=false;
+ const title=clear?(level==='super'?'太陽に到達！':'1m 達成！'):'たおれた！';
+ const main=clear&&level!=='super'?`${t.toFixed(1)} 秒`:fmt(h);
+ ov.innerHTML=`<div class="box"><h2>${title}</h2><div class="big">${main}</div><p>${clear?'':`到達ステージ：${stageOf(h)}<br>`}${LV[level].n}のベスト：${b.t&&level!=='super'?`クリア ${b.t.toFixed(1)} 秒・`:''}最高 ${fmt(b.h)}${nb?'（新記録！）':''}</p>
+ <button class="go" data-go>もう一度</button> <button data-menu>難易度をえらぶ</button>
+ <div class="share"><a class="sx" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(LAST.msg)}&url=${encodeURIComponent(SHARE_URL)}">Xでポスト</a><a class="sf" data-fb target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}">Facebookでシェア</a><button class="si" data-ig>Instagram用の画像</button></div>
+ <p class="note" id="shn"></p><div id="igbox"></div></div>`;
+}
+function menu(){
+ ov.hidden=false;
+ ov.innerHTML=`<div class="box"><h2>難易度をえらぶ</h2><div class="lv">${Object.entries(LV).map(([k,v])=>{const b=best[k];return`<button data-lv="${k}" class="${k===level?'on':''}"><b>${v.n}</b><span>${v.d}<br><small>ベスト ${b?(b.t&&k!=='super'?`${b.t.toFixed(1)}秒でクリア`:fmt(b.h)):'—'}</small></span></button>`}).join('')}</div>
+ <button class="go" data-go>スタート</button><p class="note">光が強いほど速く伸びる（太陽 ＞ 反射光 ＞ 自分のライト ＝ おじゃまライト。ライトや反射光は近いほど強く、遠いと弱い）。鴉や宇宙人にライトを1秒当てると追い払える。</p></div>`;
+}
+ov.addEventListener('click',e=>{
+ if(e.target.closest('a[data-fb]')){navigator.clipboard?.writeText(LAST.msg+'\n'+SHARE_URL).then(()=>{document.getElementById('shn').textContent='メッセージをコピーしました。Facebookの投稿欄に貼り付けてください。'}).catch(()=>{});return}
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ig!==undefined)return igShare(document.getElementById('igbox'));
+ if(b.dataset.cap!==undefined){navigator.clipboard?.writeText(LAST.msg+'\n'+SHARE_URL).catch(()=>{});return}
+ if(b.dataset.lv){level=b.dataset.lv;window.claude?.hot?.snapshot?.(()=>({level}));return menu()}
+ if(b.dataset.menu!==undefined)return menu();
+ if(b.dataset.go!==undefined){ov.hidden=true;hL.textContent=LV[level].n;newGame();last=performance.now();raf=requestAnimationFrame(frame)}
+});
+function pt(e){const r=cv.getBoundingClientRect();spot.x=e.clientX-r.left;spot.y=e.clientY-r.top}
+cv.addEventListener('pointermove',pt);cv.addEventListener('pointerdown',pt);
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')&&G){keys[e.key]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{keys[e.key]=0});
+function start(d){if(d&&LV[d.level])level=d.level;size();menu()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
